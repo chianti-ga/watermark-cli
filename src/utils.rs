@@ -1,6 +1,6 @@
+use image::{Rgba, RgbaImage};
 use std::fs;
 use std::path::{Path, PathBuf};
-use image::{Rgba, RgbaImage};
 
 pub fn collect_image_files(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
@@ -10,7 +10,9 @@ pub fn collect_image_files(dir: &Path) -> Vec<PathBuf> {
             if path.is_dir() {
                 files.extend(collect_image_files(&path));
             } else if let Some(extension) = path.extension().and_then(|e| e.to_str()) {
-                if ["jpg", "jpeg", "png", "webp", "pdf"].contains(&extension.to_lowercase().as_str()) {
+                if ["jpg", "jpeg", "png", "webp", "pdf"]
+                    .contains(&extension.to_lowercase().as_str())
+                {
                     files.push(path);
                 }
             }
@@ -23,8 +25,7 @@ pub fn warp_rows(src: &RgbaImage, amplitude: f32, wavelength: f32, phase: f32) -
     let mut dst = RgbaImage::from_pixel(width, height, Rgba([0, 0, 0, 0]));
 
     for x in 0..width {
-        let offset = amplitude
-            * (std::f32::consts::TAU * x as f32 / wavelength + phase).sin();
+        let offset = amplitude * (std::f32::consts::TAU * x as f32 / wavelength + phase).sin();
 
         for y in 0..height {
             let src_y = (y as f32 - offset).round() as i32;

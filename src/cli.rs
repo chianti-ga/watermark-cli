@@ -99,7 +99,7 @@ pub fn parse_color(s: &str) -> Result<Rgba<u8>, String> {
     for (i, part) in parts.iter().enumerate() {
         match part.trim().parse::<u8>() {
             Ok(val) => color[i] = val,
-            Err(_) => return Err(format!("Invalid color component: {}", part))
+            Err(_) => return Err(format!("Invalid color component: {}", part)),
         }
     }
     Ok(Rgba([color[0], color[1], color[2], color[3]]))
@@ -111,13 +111,13 @@ struct Tag {
 }
 #[cfg(feature = "auto-update")]
 pub fn check_update() {
-    let config_file: PathBuf = std::env::home_dir().unwrap_or_default().join(".watermark-cli");
+    let config_file: PathBuf = std::env::home_dir()
+        .unwrap_or_default()
+        .join(".watermark-cli");
     if !config_file.exists() {
         println!("Would you like to enable automatic update checks? [Y/n]");
         let mut input: String = String::new();
-        std::io::stdin()
-            .read_line(&mut input)
-            .unwrap_or_default();
+        std::io::stdin().read_line(&mut input).unwrap_or_default();
         let enable_updates: bool = input.trim().to_lowercase() != "n";
         fs::write(&config_file, if enable_updates { "1" } else { "0" }).unwrap_or_default();
     }
@@ -127,15 +127,20 @@ pub fn check_update() {
 
         match reqwest::blocking::Client::new()
             .get("https://api.github.com/repos/chianti-ga/watermark-cli/tags")
-            .header(reqwest::header::USER_AGENT, format!("watermark-cli/{}", current))
+            .header(
+                reqwest::header::USER_AGENT,
+                format!("watermark-cli/{}", current),
+            )
             .send()
             .and_then(|response| response.json::<Vec<Tag>>())
         {
             Ok(tags) => {
                 if let Some(latest_tag) = tags.first() {
                     if latest_tag.name != format!("v{current}") {
-                        println!("🎉 New version {} available! (Current version: v{})",
-                                 latest_tag.name, current);
+                        println!(
+                            "🎉 New version {} available! (Current version: v{})",
+                            latest_tag.name, current
+                        );
                     }
                 }
             }

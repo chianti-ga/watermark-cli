@@ -16,12 +16,11 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-
 use colored::Colorize;
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
 use hayro::vello_cpu::color::palette::css::WHITE;
-use hayro::{render, RenderCache, RenderSettings, PixmapSettings};
+use hayro::{PixmapSettings, RenderCache, RenderSettings, render};
 use indicatif::{ProgressBar, ProgressStyle};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use std::path::Path;
@@ -42,16 +41,27 @@ pub fn convert_to_image(pdf_path: &Path, output_dir: &Path) {
     };
 
     let pb: ProgressBar = ProgressBar::new(pdf.pages().len() as u64);
-    pb.set_style(ProgressStyle::default_bar()
-        .template("{spinner:.green} [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}")
-        .unwrap()
-        .progress_chars("#>-"));
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}")
+            .unwrap()
+            .progress_chars("#>-"),
+    );
 
-    pdf.pages().par_iter().enumerate().for_each(|(index, page)| {
-        let pixmap = render(page, &RenderCache::new(), &interpreter_settings, &render_settings,  &pixmap_settings);
-        let output_path = format!("{}/rendered_{index}.png", output_dir.to_str().unwrap());
-        std::fs::write(output_path, pixmap.into_png().unwrap()).unwrap();
-        pb.inc(1)
-    });
+    pdf.pages()
+        .par_iter()
+        .enumerate()
+        .for_each(|(index, page)| {
+            let pixmap = render(
+                page,
+                &RenderCache::new(),
+                &interpreter_settings,
+                &render_settings,
+                &pixmap_settings,
+            );
+            let output_path = format!("{}/rendered_{index}.png", output_dir.to_str().unwrap());
+            std::fs::write(output_path, pixmap.into_png().unwrap()).unwrap();
+            pb.inc(1)
+        });
     pb.finish_with_message(format!("{}", "PDF pages rendering completed!".green()));
 }
