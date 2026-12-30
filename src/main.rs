@@ -17,6 +17,8 @@
  */
 mod cli;
 mod pdf;
+mod utils;
+
 #[cfg(feature = "auto-update")]
 use crate::cli::check_update;
 
@@ -27,7 +29,7 @@ use clap::Parser;
 use colored::Colorize;
 use image::{DynamicImage, ImageBuffer, Rgba, RgbaImage};
 use imageproc::drawing::draw_text_mut;
-use imageproc::geometric_transformations::{rotate, Interpolation};
+use imageproc::geometric_transformations::{rotate, Interpolation, Border};
 use imageproc::image;
 use imageproc::image::codecs::jpeg::JpegEncoder;
 use imageproc::image::codecs::png::PngEncoder;
@@ -43,6 +45,7 @@ use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+use crate::utils::{collect_image_files, warp_rows};
 
 fn main() {
     #[cfg(feature = "auto-update")]
@@ -156,22 +159,6 @@ fn process_directory(cli: &Cli, output_dir: Option<&Path>) {
     pb.finish_with_message(format!("{}", "Processing completed!".green()));
 }
 
-fn collect_image_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = Vec::new();
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.filter_map(|e| e.ok()) {
-            let path: PathBuf = entry.path();
-            if path.is_dir() {
-                files.extend(collect_image_files(&path));
-            } else if let Some(extension) = path.extension().and_then(|e| e.to_str()) {
-                if ["jpg", "jpeg", "png", "webp", "pdf"].contains(&extension.to_lowercase().as_str()) {
-                    files.push(path);
-                }
-            }
-        }
-    }
-    files
-}
 
 fn add_watermark(image_path: &Path, cli: &Cli, output_file: &PathBuf) -> Result<(), Box<dyn Error>> {
     let mut img: DynamicImage = image::open(image_path)?;
@@ -232,7 +219,7 @@ fn add_watermark(image_path: &Path, cli: &Cli, output_file: &PathBuf) -> Result<
         overlay(&mut canva, &warped, 0, 0);
     }
 
-    canva = rotate(&canva, ((canva.width() / 2) as f32, (canva.height() / 2) as f32), cli.orientation.to_radians(), Interpolation::Nearest, Rgba([0, 0, 0, 0]));
+    canva = rotate(&canva, ((canva.width() / 2) as f32, (canva.height() / 2) as f32), cli.orientation.to_radians(), Interpolation::Nearest, Border::Constant(Rgba([0, 0, 0, 0])));
 
     if cli.blur_sigma > 0.0 {
         let blurred = blur(&canva, cli.blur_sigma);
@@ -251,23 +238,4 @@ fn add_watermark(image_path: &Path, cli: &Cli, output_file: &PathBuf) -> Result<
         _ => img.write_with_encoder(JpegEncoder::new_with_quality(&mut writer, cli.quality))?,
     };
     Ok(())
-}
-
-fn warp_rows(src: &RgbaImage, amplitude: f32, wavelength: f32, phase: f32) -> RgbaImage {
-    let (width, height) = src.dimensions();
-    let mut dst = RgbaImage::from_pixel(width, height, Rgba([0, 0, 0, 0]));
-
-    for x in 0..width {
-        let offset = amplitude
-            * (std::f32::consts::TAU * x as f32 / wavelength + phase).sin();
-
-        for y in 0..height {
-            let src_y = (y as f32 - offset).round() as i32;
-            if (0..height as i32).contains(&src_y) {
-                dst.put_pixel(x, y, *src.get_pixel(x, src_y as u32));
-            }
-        }
-    }
-
-    dst
 }

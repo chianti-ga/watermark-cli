@@ -56,11 +56,10 @@ watermark-cli <INPUT_PATH> <WATERMARK> [OPTIONS]
 - `-q, --quality <JPEG QUALITY>` - JPEG quality 1–100 [default: 90]
 - `-s, --space-scale <SPACE_SCALE>` - Vertical spacing between watermarks [default: 1.5]
 - `-t, --text-scale <TEXT_SCALE>` - Watermark text scale [default: 0.05"]
+- `-w, --warp-scale <WARP_SCALE>` - Watermark warp scale [default: 0.05"]
+- `-b, --blur-sigma <BLUR_SIGMA>` - Watermark blur pixel width [default: 5.0"]
 - `-r, --recursive` - Recursively apply watermark to all images in the specified directory
 - `-c, --color <COMPRESSION>` - Color for the watermark text [default: "128, 128, 128, 150"]
-- `-p, --pattern <PATTERN>` - Pattern of
-  watermark [default: diagonal] [possible values: diagonal, horizontal, vertical, random, cross-diagonal] (NOT
-  IMPLEMENTED AT THE MOMENT)
 - `-h, --help` - Print help
 - `-V, --version` - Print version
 

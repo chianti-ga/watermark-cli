@@ -21,7 +21,7 @@ use colored::Colorize;
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
 use hayro::vello_cpu::color::palette::css::WHITE;
-use hayro::{render, RenderCache, RenderSettings};
+use hayro::{render, RenderCache, RenderSettings, PixmapSettings};
 use indicatif::{ProgressBar, ProgressStyle};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use std::path::Path;
@@ -34,12 +34,11 @@ pub fn convert_to_image(pdf_path: &Path, output_dir: &Path) {
     let pdf: Pdf = Pdf::new(data).unwrap();
 
     let interpreter_settings = InterpreterSettings::default();
-
-    let render_settings = RenderSettings {
+    let render_settings = RenderSettings::default();
+    let pixmap_settings = PixmapSettings {
         x_scale: 2.0,
         y_scale: 2.0,
         bg_color: WHITE,
-        ..Default::default()
     };
 
     let pb: ProgressBar = ProgressBar::new(pdf.pages().len() as u64);
@@ -49,7 +48,7 @@ pub fn convert_to_image(pdf_path: &Path, output_dir: &Path) {
         .progress_chars("#>-"));
 
     pdf.pages().par_iter().enumerate().for_each(|(index, page)| {
-        let pixmap = render(page, &RenderCache::new(), &interpreter_settings, &render_settings);
+        let pixmap = render(page, &RenderCache::new(), &interpreter_settings, &render_settings,  &pixmap_settings);
         let output_path = format!("{}/rendered_{index}.png", output_dir.to_str().unwrap());
         std::fs::write(output_path, pixmap.into_png().unwrap()).unwrap();
         pb.inc(1)
